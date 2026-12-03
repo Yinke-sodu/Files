@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  /* ===== 设计 Token ===== */
+  --color-bg-page: #ffffff;
+  --color-bg-sidebar: #f4f4f4;
+  --color-bg-subtle: #f9f9f9;
+  --color-bg-hover: #f4f4f4;
+
+  --color-text-primary: #161616;
+  --color-text-secondary: #0b0b0c;
+  --color-text-tertiary: #484849;
+  --color-text-quaternary: #a4a3aa;
+  --color-text-placeholder: #bdbdbd;
+
+  --color-border: #f4f4f7;
+
+  /* ===== 字体 ===== */
+  --font-sans: "PingFang SC", "Inter", system-ui, -apple-system, sans-serif;
+
+  /* ===== 阴影 ===== */
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-page);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 确保 img 不被点击选中 */
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
