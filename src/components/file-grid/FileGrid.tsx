@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { FileItem } from '@/types'
 import { iconFor, isImageFile } from '@/components/file-list/FileList'
 import { RenameInput } from '@/components/common/RenameInput'
@@ -7,6 +8,9 @@ import folderIcon from '@/assets/file-icons/folder.svg'
 interface FileGridProps {
   files: FileItem[]
   onFolderOpen?: (file: FileItem) => void
+  onSelectionChange?: (selectedIds: string[]) => void
+  /** 双击图片文件：全屏预览 */
+  onImageOpen?: (file: FileItem) => void
   /** 处于重命名状态的条目 id */
   renamingId?: string | null
   onRename?: (id: string, name: string) => void
@@ -18,18 +22,54 @@ interface FileGridProps {
  * - 卡片 132×162, 内边距 24/32, 圆角 16, 白底
  * - 图标 76×76, 名称 16px/22px, 500, #0b0b0c
  * - 卡片间距 12, 内容左右 20
+ * - 悬浮背景 #f5f5f5，选中背景 #edf5ff
  */
-export function FileGrid({ files, onFolderOpen, renamingId, onRename, onRenameDone }: FileGridProps) {
+export function FileGrid({
+  files,
+  onFolderOpen,
+  onSelectionChange,
+  onImageOpen,
+  renamingId,
+  onRename,
+  onRenameDone,
+}: FileGridProps) {
+  // 选中的卡片 id
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  const updateSelection = (ids: Set<string>) => {
+    setSelectedIds(ids)
+    onSelectionChange?.([...ids])
+  }
+
+  // 文件列表刷新后清掉已不存在的选中项
+  useEffect(() => {
+    const existing = new Set(files.map((item) => item.id))
+    setSelectedIds((prev) => {
+      const next = new Set([...prev].filter((id) => existing.has(id)))
+      if (next.size === prev.size) return prev
+      onSelectionChange?.([...next])
+      return next
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files])
+
   return (
     <div className="w-full flex flex-wrap gap-3 px-5 pt-3">
       {files.map((file) => (
         <button
           key={file.id}
           type="button"
-          onClick={file.kind === 'folder' && file.id !== renamingId ? () => onFolderOpen?.(file) : undefined}
+          onClick={() => updateSelection(new Set([file.id]))}
+          onDoubleClick={
+            file.kind === 'folder' && file.id !== renamingId
+              ? () => onFolderOpen?.(file)
+              : isImageFile(file.name)
+                ? () => onImageOpen?.(file)
+                : undefined
+          }
           className={[
-            'w-[132px] h-[162px] shrink-0 px-8 py-6 flex flex-col items-center justify-center gap-4 rounded-2xl bg-white border-0',
-            file.kind === 'folder' && file.id !== renamingId ? 'cursor-pointer' : 'cursor-default',
+            'w-[132px] h-[162px] shrink-0 px-8 py-6 flex flex-col items-center justify-center gap-4 rounded-2xl border-0 cursor-pointer transition-colors',
+            selectedIds.has(file.id) ? 'bg-[#edf5ff]' : 'bg-white hover:bg-[#f5f5f5]',
           ].join(' ')}
         >
           <div className="w-[76px] flex flex-col items-center gap-4">

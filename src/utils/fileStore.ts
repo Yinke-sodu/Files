@@ -10,6 +10,8 @@ export interface StoredEntry {
   size?: string
   createdAt?: string
   modifiedAt?: string
+  /** 是否已收藏 */
+  favorite?: boolean
   /** 文件内容（仅 kind=file） */
   blob?: Blob
   /** 只读站点的静态访问地址 */
@@ -44,6 +46,7 @@ async function loadSharedTree(): Promise<FileItem[]> {
       size: record.size,
       createdAt: record.createdAt,
       modifiedAt: record.modifiedAt,
+      favorite: record.favorite,
       url: record.url,
       children: record.kind === 'folder' ? build(record.id) : undefined,
     }))
@@ -51,15 +54,37 @@ async function loadSharedTree(): Promise<FileItem[]> {
   return build(null)
 }
 
-/** 读取全部记录并还原为树（优先后端，失败则退回只读静态数据） */
+/** 请求后端条目；静态站点会返回 HTML，解析 JSON 时抛错 */
+async function fetchEntries(): Promise<StoredEntry[]> {
+  const res = await fetch('/api/entries', { cache: 'no-store' })
+  if (!res.ok) throw new Error(`读取文件列表失败（${res.status}）`)
+  const data = JSON.parse(await res.text())
+  if (!Array.isArray(data)) throw new Error('返回格式无效')
+  return data
+}
+
+/**
+ * 读取全部记录并还原为树：
+ * 优先调用后端；仅在确认没有后端（重试后仍失败且存在静态索引）时退回只读数据
+ */
 export async function loadFileTree(): Promise<LoadResult> {
-  let records: StoredEntry[]
-  try {
-    const res = await fetch('/api/entries')
-    if (!res.ok) throw new Error(`读取文件列表失败（${res.status}）`)
-    records = await res.json()
-  } catch {
-    return { entries: await loadSharedTree(), readOnly: true }
+  let records: StoredEntry[] | null = null
+  let lastError: unknown = null
+
+  for (let attempt = 0; attempt < 2 && !records; attempt++) {
+    try {
+      records = await fetchEntries()
+    } catch (err) {
+      lastError = err
+      // 短暂抖动先重试，避免误判为只读站点
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+  }
+
+  if (!records) {
+    const shared = await loadSharedTree().catch(() => null)
+    if (shared) return { entries: shared, readOnly: true }
+    throw lastError ?? new Error('读取文件列表失败')
   }
 
   const byParent = new Map<string | null, StoredEntry[]>()
@@ -78,10 +103,21 @@ export async function loadFileTree(): Promise<LoadResult> {
       size: record.size,
       createdAt: record.createdAt,
       modifiedAt: record.modifiedAt,
+      favorite: record.favorite,
       children: record.kind === 'folder' ? build(record.id) : undefined,
     }))
 
   return { entries: build(null), readOnly: false }
+}
+
+/** 下载单个文件（由服务端以附件形式返回） */
+export function downloadEntry(id: string): void {
+  const link = document.createElement('a')
+  link.href = `/api/files/${id}`
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
 }
 
 /** 删除条目（文件夹会级联删除子项） */
@@ -111,6 +147,16 @@ export async function renameEntry(id: string, name: string): Promise<void> {
     body: JSON.stringify({ name }),
   })
   if (!res.ok) throw new Error(`重命名失败（${res.status}）`)
+}
+
+/** 设置条目收藏状态 */
+export async function setFavorite(id: string, favorite: boolean): Promise<void> {
+  const res = await fetch(`/api/entries/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ favorite }),
+  })
+  if (!res.ok) throw new Error(`收藏失败（${res.status}）`)
 }
 
 /** 批量写入（存在则覆盖），文件内容以 multipart 一并上传 */

@@ -123,14 +123,20 @@ interface FileListProps {
   files: FileItem[]
   onFolderOpen?: (file: FileItem) => void
   onSelectionChange?: (selectedIds: string[]) => void
-  /** 拖拽移动：把 dragId 移动到 targetFolderId */
-  onMove?: (dragId: string, targetFolderId: string) => void
+  /** 拖拽移动（支持批量）：把 dragIds 移动到 targetFolderId */
+  onMove?: (dragIds: string[], targetFolderId: string | null) => void
+  /** 当前所在文件夹 id（拖到空白处即回到该层级） */
+  currentFolderId?: string | null
   /** 双击图片文件：全屏预览 */
   onImageOpen?: (file: FileItem) => void
+  /** 右键菜单：回调给父级渲染菜单 */
+  onContextMenu?: (file: FileItem, x: number, y: number) => void
   /** 处于重命名状态的条目 id */
   renamingId?: string | null
   onRename?: (id: string, name: string) => void
   onRenameDone?: () => void
+  /** 点击表头排序图标：按文件名排序 */
+  onSortName?: () => void
 }
 
 /**
@@ -140,7 +146,7 @@ interface FileListProps {
  * - 表头文字 #a4a3aa, 行文字 #0b0b0c, 字号 14/行高 19
  * - 行 hover 背景 #f5f5f5，选中背景 #edf5ff（无圆角）
  */
-export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onImageOpen, renamingId, onRename, onRenameDone }: FileListProps) {
+export function FileList({ files, onFolderOpen, onSelectionChange, onMove, currentFolderId, onImageOpen, onContextMenu, renamingId, onRename, onRenameDone, onSortName }: FileListProps) {
   // 已展开的文件夹 id
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   // 拖拽悬停的文件夹 id（高亮提示）
@@ -219,6 +225,28 @@ export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onIma
     })
   }
 
+  // 拖拽载荷：拖动行在选中集合内且为多选时，批量带上全部选中项
+  const writeDragPayload = (event: React.DragEvent, fileId: string) => {
+    const ids = selectedIds.has(fileId) && selectedIds.size > 1 ? [...selectedIds] : [fileId]
+    event.dataTransfer.setData('text/plain', JSON.stringify({ ids }))
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
+  const readDragIds = (event: React.DragEvent): string[] => {
+    const raw = event.dataTransfer.getData('text/plain')
+    if (!raw) return []
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed?.ids)) {
+        return parsed.ids.filter((id: unknown): id is string => typeof id === 'string')
+      }
+      return []
+    } catch {
+      // 兼容其他来源的纯文本 id
+      return [raw]
+    }
+  }
+
   const renderRow = (file: FileItem, depth: number): React.ReactNode => {
     const hasChildren = file.kind === 'folder' && (file.children?.length ?? 0) > 0
     const isOpen = expanded.has(file.id)
@@ -227,14 +255,12 @@ export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onIma
         <div className="flex items-center h-10 px-5">
           <div
             draggable
-            onDragStart={(event) => {
-              event.dataTransfer.setData('text/plain', file.id)
-              event.dataTransfer.effectAllowed = 'move'
-            }}
+            onDragStart={(event) => writeDragPayload(event, file.id)}
             onDragOver={
               file.kind === 'folder'
                 ? (event) => {
                     event.preventDefault()
+                    event.stopPropagation()
                     event.dataTransfer.dropEffect = 'move'
                     setDragOverId(file.id)
                   }
@@ -249,13 +275,22 @@ export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onIma
               file.kind === 'folder'
                 ? (event) => {
                     event.preventDefault()
+                    event.stopPropagation()
                     setDragOverId(null)
-                    const dragId = event.dataTransfer.getData('text/plain')
-                    if (dragId && dragId !== file.id) onMove?.(dragId, file.id)
+                    const dragIds = readDragIds(event).filter((id) => id !== file.id)
+                    if (dragIds.length > 0) onMove?.(dragIds, file.id)
                   }
                 : undefined
             }
             onClick={(event) => handleRowClick(file.id, event)}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              // 阻止冒泡到内容区，避免同时触发空白处菜单
+              event.stopPropagation()
+              // 右键的行若不在选中集合内，则改为仅选中它
+              if (!selectedIds.has(file.id)) updateSelection(new Set([file.id]))
+              onContextMenu?.(file, event.clientX, event.clientY)
+            }}
             onDoubleClick={
               file.kind === 'folder'
                 ? () => onFolderOpen?.(file)
@@ -359,7 +394,20 @@ export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onIma
   }
 
   return (
-    <div className="w-full">
+    <div
+      className="w-full min-h-full"
+      onDragOver={(event) => {
+        // 允许拖到空白处：移动到当前所在层级
+        if (event.dataTransfer.types.includes('text/plain')) event.preventDefault()
+      }}
+      onDrop={(event) => {
+        const dragIds = readDragIds(event)
+        if (dragIds.length === 0) return
+        event.preventDefault()
+        setDragOverId(null)
+        onMove?.(dragIds, currentFolderId ?? null)
+      }}
+    >
       {/* 表头 40px */}
       <div className="flex items-center h-10 px-5 text-sm leading-[19px] text-[#a4a3aa]">
         <div className="w-[563px] shrink-0 flex items-center pr-3">
@@ -408,11 +456,18 @@ export function FileList({ files, onFolderOpen, onSelectionChange, onMove, onIma
             </svg>
           </label>
           <span className="ml-2">文件名</span>
-          {/* 排序指示：实心三角，上 #a4a3aa / 下 #bdbdbd */}
-          <svg width="8" height="16" viewBox="0 0 8 16" fill="none" aria-hidden="true" className="ml-[10px] shrink-0">
-            <path d="M4 2.2 7 5.3H1L4 2.2Z" fill="#a4a3aa" />
-            <path d="M4 13.8 1 10.7h6L4 13.8Z" fill="#bdbdbd" />
-          </svg>
+          {/* 排序指示：点击按文件名排序；实心三角，上 #a4a3aa / 下 #bdbdbd */}
+          <button
+            type="button"
+            aria-label="按文件名排序"
+            onClick={onSortName}
+            className="ml-[10px] shrink-0 flex items-center cursor-pointer bg-transparent border-0 p-0"
+          >
+            <svg width="8" height="16" viewBox="0 0 8 16" fill="none" aria-hidden="true">
+              <path d="M4 2.2 7 5.3H1L4 2.2Z" fill="#a4a3aa" />
+              <path d="M4 13.8 1 10.7h6L4 13.8Z" fill="#bdbdbd" />
+            </svg>
+          </button>
         </div>
         <div className="w-[150px] shrink-0 pl-[9px]">类型</div>
         <div className="w-[150px] shrink-0 pl-[9px]">大小</div>

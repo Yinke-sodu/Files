@@ -34,7 +34,7 @@ const isValidId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test
 /** 全部条目（去掉磁盘路径） */
 app.get('/api/entries', (_req, res) => {
   res.json(
-    entries.map(({ id, parentId, name, kind, size, createdAt, modifiedAt }) => ({
+    entries.map(({ id, parentId, name, kind, size, createdAt, modifiedAt, favorite }) => ({
       id,
       parentId,
       name,
@@ -42,6 +42,7 @@ app.get('/api/entries', (_req, res) => {
       size,
       createdAt,
       modifiedAt,
+      favorite: Boolean(favorite),
     })),
   )
 })
@@ -66,6 +67,7 @@ app.post('/api/import', upload.any(), async (req, res) => {
         createdAt: item.createdAt,
         modifiedAt: item.modifiedAt,
       }
+      if (item.favorite !== undefined) next.favorite = Boolean(item.favorite)
       const file = filesByField.get(item.id)
       if (file) {
         next.storedName = await putUpload({
@@ -154,6 +156,11 @@ app.patch('/api/entries/:id', async (req, res) => {
       }
     }
     entry.parentId = targetId
+  }
+
+  // 收藏（可选）
+  if (req.body?.favorite !== undefined) {
+    entry.favorite = Boolean(req.body.favorite)
   }
 
   await saveIndex()

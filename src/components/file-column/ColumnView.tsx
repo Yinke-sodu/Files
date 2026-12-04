@@ -7,8 +7,12 @@ import folderIcon from '@/assets/file-icons/folder.svg'
 interface ColumnViewProps {
   files: FileItem[]
   onSelectionChange?: (selectedIds: string[]) => void
-  /** 拖拽移动：把 dragId 移动到 targetFolderId */
-  onMove?: (dragId: string, targetFolderId: string) => void
+  /** 拖拽移动（支持批量）：把 dragIds 移动到 targetFolderId（null 表示当前层级/根目录） */
+  onMove?: (dragIds: string[], targetFolderId: string | null) => void
+  /** 右键菜单：回调给父级渲染菜单 */
+  onContextMenu?: (file: FileItem, x: number, y: number) => void
+  /** 当前所在文件夹 id（拖到空白处即回到该层级） */
+  currentFolderId?: string | null
 }
 
 /**
@@ -18,7 +22,7 @@ interface ColumnViewProps {
  * - 选中行 #edf5ff，支持单击选中与 Shift 连选
  * - 第三栏为预览：图标 76、文件名 16/500、属性行 40（标签 12 #737373 / 值 12 #262626）
  */
-export function ColumnView({ files, onSelectionChange, onMove }: ColumnViewProps) {
+export function ColumnView({ files, onSelectionChange, onMove, currentFolderId, onContextMenu }: ColumnViewProps) {
   // 第一栏中展开的文件夹（决定第二栏内容，只随第一栏文件夹变化）
   const [openFolderId, setOpenFolderId] = useState<string | null>(null)
   // 预览栏展示的条目
@@ -58,7 +62,19 @@ export function ColumnView({ files, onSelectionChange, onMove }: ColumnViewProps
   }
 
   return (
-    <div className="flex items-stretch h-full">
+    <div
+      className="flex items-stretch h-full"
+      onDragOver={(event) => {
+        // 拖到空白处：移动到当前所在层级
+        if (event.dataTransfer.types.includes('text/plain')) event.preventDefault()
+      }}
+      onDrop={(event) => {
+        const dragIds = parseDragIds(event)
+        if (dragIds.length === 0) return
+        event.preventDefault()
+        onMove?.(dragIds, currentFolderId ?? null)
+      }}
+    >
       {/* 第一栏 */}
       <Column>
         {files.map((file) => (
@@ -66,7 +82,16 @@ export function ColumnView({ files, onSelectionChange, onMove }: ColumnViewProps
             key={file.id}
             file={file}
             selected={selectedIds.has(file.id)}
+            selectedIds={selectedIds}
             onClick={(event) => selectRow(file, files, event)}
+            onContextMenu={(event) => {
+              if (!selectedIds.has(file.id)) {
+                anchorId.current = file.id
+                updateSelection(new Set([file.id]))
+                setPreview(file)
+              }
+              onContextMenu?.(file, event.clientX, event.clientY)
+            }}
             onMove={onMove}
           />
         ))}
@@ -80,7 +105,16 @@ export function ColumnView({ files, onSelectionChange, onMove }: ColumnViewProps
               key={file.id}
               file={file}
               selected={selectedIds.has(file.id)}
+              selectedIds={selectedIds}
               onClick={(event) => selectRow(file, children, event)}
+              onContextMenu={(event) => {
+                if (!selectedIds.has(file.id)) {
+                  anchorId.current = file.id
+                  updateSelection(new Set([file.id]))
+                  setPreview(file)
+                }
+                onContextMenu?.(file, event.clientX, event.clientY)
+              }}
               onMove={onMove}
             />
           ))}
@@ -153,16 +187,35 @@ function Column({ children, className }: { children: React.ReactNode; className?
   )
 }
 
+/** 解析拖拽载荷（JSON 里的 id 数组，兼容纯文本 id） */
+function parseDragIds(event: React.DragEvent): string[] {
+  const raw = event.dataTransfer.getData('text/plain')
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed?.ids)) {
+      return parsed.ids.filter((id: unknown): id is string => typeof id === 'string')
+    }
+    return []
+  } catch {
+    return [raw]
+  }
+}
+
 function ColumnRow({
   file,
   selected,
+  selectedIds,
   onClick,
+  onContextMenu,
   onMove,
 }: {
   file: FileItem
   selected: boolean
+  selectedIds: Set<string>
   onClick: (event: React.MouseEvent) => void
-  onMove?: (dragId: string, targetFolderId: string) => void
+  onContextMenu?: (event: React.MouseEvent) => void
+  onMove?: (dragIds: string[], targetFolderId: string | null) => void
 }) {
   // 拖拽悬停到本行（仅文件夹可接收）
   const [dragOver, setDragOver] = useState(false)
@@ -171,13 +224,15 @@ function ColumnRow({
     <div
       draggable
       onDragStart={(event) => {
-        event.dataTransfer.setData('text/plain', file.id)
+        const ids = selectedIds.has(file.id) && selectedIds.size > 1 ? [...selectedIds] : [file.id]
+        event.dataTransfer.setData('text/plain', JSON.stringify({ ids }))
         event.dataTransfer.effectAllowed = 'move'
       }}
       onDragOver={
         isFolder
           ? (event) => {
               event.preventDefault()
+              event.stopPropagation()
               event.dataTransfer.dropEffect = 'move'
               setDragOver(true)
             }
@@ -188,15 +243,26 @@ function ColumnRow({
         isFolder
           ? (event) => {
               event.preventDefault()
+              event.stopPropagation()
               setDragOver(false)
-              const dragId = event.dataTransfer.getData('text/plain')
-              if (dragId && dragId !== file.id) onMove?.(dragId, file.id)
+              const dragIds = parseDragIds(event).filter((id) => id !== file.id)
+              if (dragIds.length > 0) onMove?.(dragIds, file.id)
             }
           : undefined
       }
       onClick={onClick}
+      onContextMenu={
+        onContextMenu
+          ? (event) => {
+              event.preventDefault()
+              // 阻止冒泡到内容区，避免同时触发空白处菜单
+              event.stopPropagation()
+              onContextMenu(event)
+            }
+          : undefined
+      }
       className={[
-        'flex items-center h-10 px-[14px] gap-3 rounded-lg cursor-pointer select-none transition-colors',
+        'flex items-center h-10 px-[14px] gap-3 cursor-pointer select-none transition-colors',
         dragOver
           ? 'bg-[#edf5ff] ring-1 ring-inset ring-[#3379FF]'
           : selected

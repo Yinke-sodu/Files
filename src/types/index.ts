@@ -15,6 +15,8 @@ export interface FileItem {
   modifiedAt?: string
   createdAt?: string
   owner?: string
+  /** 是否已收藏（展示在「我的收藏」） */
+  favorite?: boolean
   /** 只读站点下的静态访问地址（在线模式由后端接口提供） */
   url?: string
   /** 文件夹内的文件（仅 kind=folder 时有值） */

@@ -65,22 +65,29 @@ export async function readIndex() {
   }
 }
 
-/** 写入全部条目 */
+/** 写入全部条目（串行执行，避免并发覆盖与临时文件竞争） */
+let writeQueue = Promise.resolve()
 export async function writeIndex(entries) {
+  // 立即快照，防止后续内存修改影响本次写入内容
   const body = JSON.stringify(entries, null, 2)
-  if (useObjectStorage) {
-    await tos.putObject({
-      bucket,
-      key: INDEX_KEY,
-      body: Buffer.from(body, 'utf8'),
-      contentType: 'application/json',
-    })
-    return
-  }
-  // 临时文件名带进程号与时间戳，避免并发写同一个 tmp 导致 rename 失败
-  const tmp = `${INDEX_FILE}.${process.pid}.${Date.now()}.tmp`
-  await fs.writeFile(tmp, body)
-  await fs.rename(tmp, INDEX_FILE)
+  const task = writeQueue.then(async () => {
+    if (useObjectStorage) {
+      await tos.putObject({
+        bucket,
+        key: INDEX_KEY,
+        body: Buffer.from(body, 'utf8'),
+        contentType: 'application/json',
+      })
+      return
+    }
+    // 唯一临时文件名，写入后原子替换
+    const tmp = `${INDEX_FILE}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
+    await fs.writeFile(tmp, body)
+    await fs.rename(tmp, INDEX_FILE)
+  })
+  // 队列不能因单次失败而中断
+  writeQueue = task.catch((err) => console.error('写入索引失败', err))
+  return task
 }
 
 /** 保存上传的文件内容，返回存储用的 storedName */

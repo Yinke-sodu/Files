@@ -13,6 +13,11 @@ interface TopBarProps {
   onDelete?: () => void
   /** 只读站点：隐藏上传、新建、删除等写操作 */
   readOnly?: boolean
+  /** 刷新当前文件列表 */
+  onRefresh?: () => void
+  /** 搜索关键字（受控） */
+  searchValue?: string
+  onSearchChange?: (value: string) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   sortField: SortField
@@ -35,6 +40,9 @@ export function TopBar({
   hasSelection,
   onDelete,
   readOnly,
+  onRefresh,
+  searchValue = '',
+  onSearchChange,
   viewMode,
   onViewModeChange,
   sortField,
@@ -101,7 +109,11 @@ export function TopBar({
         </div>
 
         {/* 刷新 28×28, border=#f4f4f7, radius=5 */}
-        <button className="w-7 h-7 flex items-center justify-center rounded-[5px] ring-1 ring-inset ring-[#f4f4f7] hover:bg-[#f4f4f4] transition-colors">
+        <button
+          onClick={onRefresh}
+          title="刷新"
+          className="w-7 h-7 flex items-center justify-center rounded-[5px] ring-1 ring-inset ring-[#f4f4f7] hover:bg-[#f4f4f4] transition-colors"
+        >
           <RotateCw size={14} strokeWidth={2} className="text-[#484849]" />
         </button>
 
@@ -147,6 +159,8 @@ export function TopBar({
           <input
             ref={searchInputRef}
             type="text"
+            value={searchValue}
+            onChange={(event) => onSearchChange?.(event.target.value)}
             placeholder="搜索"
             aria-label="搜索"
             className="flex-1 min-w-0 bg-transparent outline-none text-sm text-[#0b0b0c] leading-[19px] placeholder:text-[#bdbdbd]"

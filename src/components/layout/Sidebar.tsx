@@ -11,7 +11,6 @@ interface SidebarNavItem {
 }
 
 interface SidebarProps {
-  activeId?: string
   onNavigate?: (label: string) => void
   /** 一级文件夹（「我的文件」下展示） */
   folders?: FileItem[]
@@ -24,9 +23,9 @@ interface SidebarProps {
  * - 菜单项 h=40, radius=8, gap=12; 子项 paddingLeft=44
  * - 文字 14/19.6, 字重 500, #0a0a0a
  */
-export function Sidebar({ activeId = 'my-files', onNavigate, folders = [], onFolderOpen }: SidebarProps) {
+export function Sidebar({ onNavigate, folders = [], onFolderOpen }: SidebarProps) {
   // 当前选中项（顶层菜单或子项）
-  const [selectedId, setSelectedId] = useState(activeId)
+  const [selectedId, setSelectedId] = useState('my-files')
   const navItems: SidebarNavItem[] = [
     { id: 'my-files', label: '我的文件' },
     { id: 'favorites', label: '我的收藏' },
