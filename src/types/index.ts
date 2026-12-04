@@ -2,6 +2,10 @@
 
 export type FileKind = 'folder' | 'file'
 export type ViewMode = 'list' | 'grid' | 'column'
+/** 排序字段 */
+export type SortField = 'name' | 'type' | 'size' | 'time'
+/** 排序方向 */
+export type SortOrder = 'asc' | 'desc'
 
 export interface FileItem {
   id: string
@@ -11,6 +15,10 @@ export interface FileItem {
   modifiedAt?: string
   createdAt?: string
   owner?: string
+  /** 只读站点下的静态访问地址（在线模式由后端接口提供） */
+  url?: string
+  /** 文件夹内的文件（仅 kind=folder 时有值） */
+  children?: FileItem[]
 }
 
 export interface SidebarItem {

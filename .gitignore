@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+# 后端上传的本地存储数据
+server/storage
 
 # Editor directories and files
 .vscode/*

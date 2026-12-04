@@ -1,0 +1,120 @@
+[
+  {
+    "id": "shared-1-3132e69c88e9",
+    "parentId": null,
+    "name": "12月长沙Intel",
+    "kind": "folder",
+    "size": "–",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24"
+  },
+  {
+    "id": "shared-2-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A8720-opq5272439544.jpg",
+    "kind": "file",
+    "size": "1.6 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A8720-opq5272439544.jpg"
+  },
+  {
+    "id": "shared-3-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9898-opq5273046736.jpg",
+    "kind": "file",
+    "size": "2.0 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9898-opq5273046736.jpg"
+  },
+  {
+    "id": "shared-4-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9899-opq5273046734.jpg",
+    "kind": "file",
+    "size": "1.6 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9899-opq5273046734.jpg"
+  },
+  {
+    "id": "shared-5-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9901-opq5273026643.jpg",
+    "kind": "file",
+    "size": "2.1 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9901-opq5273026643.jpg"
+  },
+  {
+    "id": "shared-6-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9903-opq5273006791.jpg",
+    "kind": "file",
+    "size": "1.7 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9903-opq5273006791.jpg"
+  },
+  {
+    "id": "shared-7-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9923-opq5273046743.jpg",
+    "kind": "file",
+    "size": "1.7 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9923-opq5273046743.jpg"
+  },
+  {
+    "id": "shared-8-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "0V9A9942-opq5273006805.jpg",
+    "kind": "file",
+    "size": "2.1 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/0V9A9942-opq5273006805.jpg"
+  },
+  {
+    "id": "shared-9-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "1U8A3200-opq5272459739 2.jpg",
+    "kind": "file",
+    "size": "1.6 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/1U8A3200-opq5272459739%202.jpg"
+  },
+  {
+    "id": "shared-10-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "1U8A3200-opq5272459739.jpg",
+    "kind": "file",
+    "size": "1.6 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/1U8A3200-opq5272459739.jpg"
+  },
+  {
+    "id": "shared-11-3132e69c88e9",
+    "parentId": "shared-1-3132e69c88e9",
+    "name": "1U8A3200-opq5272459739.jpg.zip",
+    "kind": "file",
+    "size": "1.6 MB",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24",
+    "url": "/shared/12%E6%9C%88%E9%95%BF%E6%B2%99Intel/1U8A3200-opq5272459739.jpg.zip"
+  },
+  {
+    "id": "shared-12-e696b0e5bbba",
+    "parentId": null,
+    "name": "新建文件夹",
+    "kind": "folder",
+    "size": "–",
+    "createdAt": "2026–12–04 17:24",
+    "modifiedAt": "2026–12–04 17:24"
+  }
+]

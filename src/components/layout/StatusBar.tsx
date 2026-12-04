@@ -9,7 +9,7 @@ interface StatusBarProps {
  */
 export function StatusBar({ count }: StatusBarProps) {
   return (
-    <div className="h-8 pr-5 flex items-center text-xs text-[#a4a3aa] bg-[#ffffff] border-t border-[#f4f4f7]">
+    <div className="h-8 px-5 flex items-center text-xs text-[#a4a3aa] bg-[#ffffff] border-t border-[#f4f4f7]">
       共 {count} 项
     </div>
   )

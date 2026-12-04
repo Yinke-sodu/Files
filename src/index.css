@@ -22,6 +22,19 @@
   --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
+/* 上传文件夹卡片 hover 抖动：对应 Lottie 0-24 帧（60fps，约 0.4s），只播放一次 */
+@keyframes upload-folder-wiggle {
+  0% { transform: rotate(0deg); }
+  12.4% { transform: rotate(-6deg); }
+  25% { transform: rotate(0deg); }
+  37.5% { transform: rotate(6deg); }
+  50% { transform: rotate(0deg); }
+  62.4% { transform: rotate(-6deg); }
+  75% { transform: rotate(0deg); }
+  87.5% { transform: rotate(6deg); }
+  100% { transform: rotate(0deg); }
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;
